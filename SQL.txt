@@ -1,0 +1,13 @@
+1. Identify subscribers who experienced more than 10 dropped sessions in a month.
+
+spark.sql("""
+  WITH temp AS (
+    SELECT session_id, subscriber_id, DATE_FORMAT(session_start_time, 'yyyy-MM') as session_month, session_drop_flag FROM network_sessions
+  ) 
+  SELECT subscriber_id, session_month, count(session_drop_flag) as session_count
+  FROM temp
+  WHERE session_drop_flag = True
+  GROUP BY subscriber_id, session_month 
+  HAVING session_count > 10;
+""").show()
+

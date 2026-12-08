@@ -1,0 +1,11 @@
+1. Identify subscribers who experienced more than 10 dropped sessions in a month.
+
+# PySpark
+# spark_sessions.columns
+from pyspark.sql.functions import col, date_format, count 
+df = spark_sessions.withColumn("session_month", date_format("session_start_time", "yyyy-MM")) \
+                  .filter(col("session_drop_flag") == True) \
+                  .groupBy("subscriber_id","session_month") \
+                  .agg(count("session_drop_flag").alias("session_count")) \
+                  .where(col("session_count") > 10)\
+                  .show()
