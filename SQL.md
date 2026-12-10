@@ -35,3 +35,41 @@ WITH temp AS (
 
 1.  ROUND((((SUM(CASE WHEN session_drop_flag = 'true' THEN 1 ELSE 0 END)) * 100) / count(*)), 2) # Imp
 
+
+# SQL
+# 3. Find subscribers who have made at least 3 failed recharge attempts but have no successful recharge in the last 30 days.
+spark.sql("""
+    WITH Temp AS (
+          SELECT subscriber_id, 
+                 DATEDIFF(DAY, interaction_timestamp, CURDATE()) AS DAY_DIFF,
+                 recharge_status 
+          FROM subscriber_interactions
+    )
+    SELECT subscriber_id, COUNT(recharge_status) as fail_count from Temp
+    ####### WHERE DAY_DIFF BETWEEN 0 AND 30 AND recharge_status = "Failed" AND recharge_status != "Successful"
+    GROUP BY subscriber_id
+    HAVING fail_count >= 3;
+    """).show()
+
+  CORRECT ONE --> 
+
+  spark.sql("""
+    WITH Temp AS (
+          SELECT subscriber_id,
+                 DATEDIFF(DAY, interaction_timestamp, CURDATE()) AS DAY_DIFF,
+                 recharge_status
+          FROM subscriber_interactions
+    )
+    SELECT subscriber_id,
+        SUM(CASE WHEN recharge_status = "Failed" THEN 1 ELSE 0 END) as fail_count, 
+        SUM(CASE WHEN recharge_status = "Successful" THEN 1 ELSE 0 END) as success_count
+        FROM Temp
+        WHERE DAY_DIFF BETWEEN 0 AND 30
+        GROUP BY subscriber_id
+        HAVING fail_count >= 3
+        AND success_count = 0 ;
+    """).show()
+
+1. DATEDIFF(DAY, interaction_timestamp, CURDATE()) AS DAY_DIFF
+2. SUM(CASE WHEN recharge_status = "Failed" THEN 1 ELSE 0 END) as fail_count,
+

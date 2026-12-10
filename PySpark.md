@@ -25,3 +25,23 @@ df = spark_sessions.join(spark_profile, on="subscriber_id") \
                        count("session_id").alias("total_sessions")) \
                    .withColumn("drop_percentage", round(col("drop_count") / col("total_sessions") * 100, 2))
 df.show(3)
+
+# 3. Find subscribers who have made at least 3 failed recharge attempts but have no successful recharge in the last 30 days.
+
+df = spark_interactions.select(["subscriber_id", "interaction_timestamp", "recharge_status"]) \
+                       .withColumn("DAY_DIFF", date_diff(curdate(), "interaction_timestamp")) \
+                       .withColumn("is_failed", col("recharge_status") == "Failed") \
+                       .withColumn("is_success", col("recharge_status") == "Successful") \
+                       .filter(col("DAY_DIFF").between(0,30))
+
+df = df.groupBy("subscriber_id") \
+       .agg(
+            sum(col("is_failed").cast("int")).alias("fail_count"),
+            sum(col("is_success").cast("int")).alias("success_count")
+           ) \
+       .where((col("fail_count") >= 3) & (col("success_count") == 0))
+df.show()
+
+1. date_diff(curdate(), "interaction_timestamp")
+2. .cast("int")
+3. .between(0,30)

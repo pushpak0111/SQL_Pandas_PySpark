@@ -42,9 +42,23 @@ df
 1.  pd.merge()
 2.  .reset_index()
 
+# 3. Find subscribers who have made at least 3 failed recharge attempts but have no successful recharge in the last 30 days.
 
+df = pd_interactions[["subscriber_id","interaction_timestamp", "recharge_status"]].copy()
+df["DAY_DIFF"] = (pd.Timestamp.today().normalize() - (df["interaction_timestamp"].dt.normalize())).dt.days
+df["is_failed"] = df["recharge_status"] == "Failed"
+df["is_success"] = df["recharge_status"] == "Successful"
+df = df[df["DAY_DIFF"].between(0, 30)]
+df = df.groupby("subscriber_id").agg(
+    fail_count = ("is_failed", "sum"),
+    success_count = ("is_success", "sum")
+).reset_index()                                                       
+df = df[(df["fail_count"] >= 3) & (df["success_count"] == 0)]
+df
 
-
+1. df["DAY_DIFF"] = (pd.Timestamp.today().normalize() - (df["interaction_timestamp"].dt.normalize())).dt.days
+2. df["is_failed"] = df["recharge_status"] == "Failed"
+3. df = df[df["DAY_DIFF"].between(0, 30)]
 
 
 
