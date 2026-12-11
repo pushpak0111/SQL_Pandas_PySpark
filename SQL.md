@@ -73,3 +73,36 @@ spark.sql("""
 1. DATEDIFF(DAY, interaction_timestamp, CURDATE()) AS DAY_DIFF
 2. SUM(CASE WHEN recharge_status = "Failed" THEN 1 ELSE 0 END) as fail_count,
 
+
+# 4. Calculate the percentage of successful recharge attempts for each subscriber and rank subscribers within each telecom circle.
+WITH temp AS (
+  SELECT s.subscriber_id, 
+         s.circle_code,
+         b.recharge_status
+  FROM subscriber_profile s JOIN subscriber_interactions b
+  ON s.subscriber_id = b.subscriber_id 
+  WHERE interaction_type = "Recharge"
+),
+
+temp2 AS (
+SELECT subscriber_id, circle_code,
+       SUM(
+          CASE
+              WHEN recharge_status = "Successful" THEN 1 ELSE 0
+          END
+       ) as success_recharge_count,
+       COUNT(*) as total_count,
+       ROUND(success_recharge_count/total_count * 100) as Percentage
+FROM temp
+GROUP BY subscriber_id, circle_code
+) 
+SELECT subscriber_id,
+       circle_code,
+       CONCAT(ROUND(Percentage, 2), '%') AS success_percentage,
+       RANK() OVER (PARTITION BY circle_code ORDER BY Percentage Desc) as Rank        
+FROM temp2; 
+
+1. GROUP BY subscriber_id, circle_code
+2. ), temp2 AS (
+3. RANK() OVER (PARTITION BY circle_code ORDER BY Percentage Desc) as Rank   
+

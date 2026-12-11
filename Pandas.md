@@ -29,7 +29,7 @@ df = pd.merge(pd_sessions[["session_id", "subscriber_id", "session_start_time", 
 df["session_duration(min)"] = (df["session_end_time"] - df["session_start_time"]).dt.total_seconds() // 60
 
 df = df.groupby("roaming_flag").agg(
-      average_duration = ("session_duration(min)", "mean"),
+      average_duration = ("session_duration(min)", "mean"), 
       drop_count = ("session_drop_flag", "sum"),
       total_count = ("session_id", "count")
       ).reset_index()
@@ -59,6 +59,26 @@ df
 1. df["DAY_DIFF"] = (pd.Timestamp.today().normalize() - (df["interaction_timestamp"].dt.normalize())).dt.days
 2. df["is_failed"] = df["recharge_status"] == "Failed"
 3. df = df[df["DAY_DIFF"].between(0, 30)]
+
+# 4. Calculate the percentage of successful recharge attempts for each subscriber and rank subscribers within each telecom circle.
+
+df = pd.merge(pd_profile, pd_interactions, on="subscriber_id")
+df = df[["subscriber_id", "circle_code", "interaction_type", "recharge_status"]]
+df = df[df["interaction_type" ] == "Recharge"]
+df["is_recharge_successful"] = df["recharge_status"] == "Successful"
+df["is_recharge_failed"] = df["recharge_status"] == "Failed"
+df = df.groupby(["subscriber_id", "circle_code"]).agg(
+     recharge_success_count = ("is_recharge_successful", "sum"),
+     recharge_failed_count = ("is_recharge_failed", "sum"),
+     total_recharge_count = ("recharge_status", "size") 
+).reset_index()
+df["success_percentage"] = (df["recharge_success_count"] / df["total_recharge_count"] * 100).round(2)
+df["Rank"] = df.groupby("circle_code")["success_percentage"].rank(ascending=False, method="min")
+df[["subscriber_id", "circle_code", "success_percentage", "Rank"]]
+
+1. df = df[df["interaction_type" ] == "Recharge"] // Selecting rows with conditin
+2. df["Rank"] = df.groupby("circle_code")["success_percentage"].rank(ascending=False, method="min")
+
 
 
 
